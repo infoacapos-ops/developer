@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KETOLAB — Database Nutrizionale Italiana</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --blue:#0066ff;--blue-2:#3385ff;--bg:#0f1419;--panel:#17202b;--panel-2:#1f2b39;--text:#fff;--muted:#9fb0be;--border:#2b3c4d;
+      --ok:#10b981;--warn:#f59e0b;--danger:#ef4444;
+    }
+    body{font-family:Segoe UI,system-ui,sans-serif;background:linear-gradient(140deg,#0f1419,#1a2f4a 50%,#0f1419);color:var(--text);min-height:100vh}
+    .wrap{max-width:1400px;margin:auto;padding:1.2rem}
+    .header{margin-bottom:1rem}
+    .tag{display:inline-block;padding:.2rem .6rem;border:1px solid rgba(51,133,255,.4);border-radius:999px;color:var(--blue-2);font-size:.75rem;font-weight:700;letter-spacing:.04em}
+    h1{font-size:2.4rem;font-weight:900;letter-spacing:-.03em;background:linear-gradient(120deg,#fff,#9cc2ff 60%,#3385ff);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:.4rem}
+    .sub{color:var(--muted);margin-top:.3rem}
+
+    .layout{display:grid;grid-template-columns:320px 1fr;gap:1rem}
+    .sidebar{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:1rem;position:sticky;top:1rem;height:fit-content}
+    .search{position:relative}
+    .search input{width:100%;padding:.75rem .9rem .75rem 2.2rem;border-radius:10px;border:1px solid var(--border);background:#0e1620;color:var(--text)}
+    .search .icon{position:absolute;left:.7rem;top:50%;transform:translateY(-50%);opacity:.8}
+
+    .filter-head{display:flex;align-items:center;justify-content:space-between;margin:1rem 0 .6rem}
+    .filter-head h3{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--blue-2)}
+    .chip-row{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0 .8rem}
+    .chip{border:1px solid var(--border);padding:.35rem .55rem;border-radius:999px;background:#0e1620;color:var(--muted);font-size:.78rem;cursor:pointer}
+    .chip.active{background:rgba(0,102,255,.2);border-color:rgba(0,102,255,.5);color:#bcd3ff}
+
+    details{border:1px solid var(--border);border-radius:10px;background:var(--panel-2);margin-bottom:.55rem;overflow:hidden}
+    summary{list-style:none;cursor:pointer;padding:.65rem .75rem;font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;align-items:center}
+    summary::-webkit-details-marker{display:none}
+    .details-content{padding:.2rem .75rem .75rem;display:grid;gap:.45rem}
+    .check{display:flex;align-items:center;gap:.5rem;color:#d7e3ec;font-size:.9rem}
+    .check input{accent-color:var(--blue)}
+
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.8rem}
+    button,select{border:none;border-radius:8px;padding:.6rem .7rem;font-weight:700;cursor:pointer}
+    .btn-reset{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.45);color:#fecaca}
+    .btn-smart{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.45);color:#bbf7d0}
+
+    .content{display:grid;gap:.9rem}
+    .results{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:.8rem .9rem}
+    .active-filters{display:flex;flex-wrap:wrap;gap:.35rem}
+    .active-filters .pill{font-size:.75rem;background:rgba(51,133,255,.18);border:1px solid rgba(51,133,255,.35);padding:.22rem .5rem;border-radius:999px;color:#bdd3ff}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.8rem}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:.9rem;display:grid;gap:.45rem;transition:.2s}
+    .card:hover{transform:translateY(-2px);border-color:#3f69a0}
+    .cat{font-size:.7rem;background:rgba(0,102,255,.18);border:1px solid rgba(0,102,255,.33);border-radius:999px;padding:.2rem .5rem;display:inline-block;color:#bdd3ff}
+    .name{font-weight:800;line-height:1.25}
+    .kcal{font-size:1.45rem;font-weight:900;color:var(--warn)}
+    .macro{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem;font-size:.8rem;color:var(--muted)}
+    .macro b{display:block;color:#fff;font-size:1rem}
+    .net{font-size:.84rem;background:rgba(0,102,255,.12);border:1px solid rgba(0,102,255,.3);padding:.45rem;border-radius:8px;text-align:center}
+    .empty{padding:2rem;text-align:center;color:var(--muted)}
+
+    @media (max-width:980px){.layout{grid-template-columns:1fr}.sidebar{position:static}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <span class="tag">🇮🇹 Database nutrizionale italiana</span>
+    <h1>🧬 KETOLAB</h1>
+    <p class="sub">Ricerca rapida alimenti low-carb con filtri ottimizzati e calcolo net carbs.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="search">
+        <span class="icon">🔍</span>
+        <input id="searchInput" placeholder="Cerca alimento o categoria..." />
+      </div>
+
+      <div class="filter-head">
+        <h3>Filtri rapidi</h3>
+      </div>
+      <div class="chip-row" id="quickNutrients"></div>
+
+      <details open>
+        <summary>Categoria <span id="catCount">0</span></summary>
+        <div class="details-content" id="catFilter"></div>
+      </details>
+
+      <details open>
+        <summary>Net carbs (100g)</summary>
+        <div class="details-content">
+          <label class="check"><input type="checkbox" class="carb-filter" value="0-2"> 🟢 &lt;2g (Ultra low)</label>
+          <label class="check"><input type="checkbox" class="carb-filter" value="2-5"> 🔵 2–5g</label>
+          <label class="check"><input type="checkbox" class="carb-filter" value="5-10"> 🟡 5–10g</label>
+          <label class="check"><input type="checkbox" class="carb-filter" value="10-20"> 🟠 10–20g</label>
+        </div>
+      </details>
+
+      <details>
+        <summary>Calorie (100g)</summary>
+        <div class="details-content">
+          <label class="check"><input type="checkbox" class="kcal-filter" value="low"> 🌿 &lt;50</label>
+          <label class="check"><input type="checkbox" class="kcal-filter" value="mid"> ⚖️ 50–200</label>
+          <label class="check"><input type="checkbox" class="kcal-filter" value="high"> 🔥 &gt;200</label>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button class="btn-smart" id="smartBtn">⚡ Set keto base</button>
+        <button class="btn-reset" id="resetBtn">🔄 Reset</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="results">
+        <div>Risultati: <b id="resultCount">0</b></div>
+        <div class="active-filters" id="activeFilters"></div>
+        <select id="sortBy">
+          <option value="name">Ordina: Nome</option>
+          <option value="kcal_asc">Kcal ↑</option>
+          <option value="kcal_desc">Kcal ↓</option>
+          <option value="net_asc">Net carbs ↑</option>
+          <option value="net_desc">Net carbs ↓</option>
+        </select>
+      </div>
+      <div class="grid" id="foodGrid"></div>
+      <div class="empty" id="emptyState">Attiva uno o più filtri per iniziare la ricerca.</div>
+    </main>
+  </div>
+</div>
+
+<script>
+const DB = [
+  {name:'Zucchine, crude',cat:'Verdure',kcal:17,p:1.5,f:0.4,c:3.5,fi:1.1,mg:18,k:262,o3:0},
+  {name:'Spinaci, crudi',cat:'Verdure',kcal:23,p:2.9,f:0.4,c:3.6,fi:2.4,mg:79,k:558,o3:0.1},
+  {name:'Broccolo, crudo',cat:'Verdure',kcal:34,p:2.8,f:0.4,c:7,fi:2.4,mg:21,k:316,o3:0.1},
+  {name:'Petto di Pollo, crudo',cat:'Proteine',kcal:165,p:31,f:3.6,c:0,fi:0,mg:29,k:256,o3:0.1},
+  {name:'Salmone, crudo',cat:'Pesce',kcal:208,p:22,f:13,c:0,fi:0,mg:29,k:384,o3:2.2},
+  {name:'Tonno, crudo',cat:'Pesce',kcal:158,p:27,f:5,c:0,fi:0,mg:54,k:441,o3:1.3},
+  {name:'Parmigiano Reggiano',cat:'Formaggi',kcal:392,p:38,f:25,c:3.7,fi:0,mg:44,k:125,o3:0.2},
+  {name:'Ricotta di vacca',cat:'Formaggi',kcal:174,p:11,f:13,c:3,fi:0,mg:11,k:125,o3:0.1},
+  {name:'Uova di gallina, intero',cat:'Uova',kcal:155,p:13,f:11,c:1.1,fi:0,mg:12,k:126,o3:0.1},
+  {name:'Olio d\'Oliva Extra Vergine',cat:'Grassi',kcal:884,p:0,f:100,c:0,fi:0,mg:0,k:1,o3:0.8},
+  {name:'Avocado, fresco',cat:'Grassi',kcal:160,p:2,f:15,c:9,fi:7,mg:29,k:485,o3:0.1},
+  {name:'Prosciutto crudo',cat:'Salumi',kcal:161,p:27,f:6,c:0.6,fi:0,mg:24,k:420,o3:0.1},
+  {name:'Bresaola',cat:'Salumi',kcal:151,p:31.5,f:2.3,c:0.4,fi:0,mg:27,k:490,o3:0.1},
+  {name:'Lamponi, freschi',cat:'Frutti',kcal:52,p:1.2,f:0.7,c:11.9,fi:6.5,mg:22,k:151,o3:0.1},
+  {name:'Mora di rovo',cat:'Frutti',kcal:43,p:1.4,f:0.5,c:10.2,fi:5.3,mg:20,k:162,o3:0.1},
+];
+
+const QUICK = [
+  {id:'omega3',label:'🐟 Omega-3',fn:f=>f.o3>=0.5},
+  {id:'potassio',label:'💧 Potassio',fn:f=>f.k>=300},
+  {id:'magnesio',label:'⚡ Magnesio',fn:f=>f.mg>=30},
+  {id:'pro',label:'💪 Proteine >20g',fn:f=>f.p>=20},
+];
+
+const state = {nutrient:null};
+let debounceTimer;
+
+function init(){
+  buildCatFilter();
+  buildQuick();
+  document.getElementById('searchInput').addEventListener('input',()=>{clearTimeout(debounceTimer);debounceTimer=setTimeout(render,120)});
+  document.querySelectorAll('.carb-filter,.kcal-filter').forEach(el=>el.addEventListener('change',render));
+  document.getElementById('sortBy').addEventListener('change',render);
+  document.getElementById('resetBtn').addEventListener('click',reset);
+  document.getElementById('smartBtn').addEventListener('click',applySmart);
+  render();
+}
+
+function buildQuick(){
+  const box=document.getElementById('quickNutrients');
+  box.innerHTML=QUICK.map(q=>`<button class="chip" data-id="${q.id}">${q.label}</button>`).join('');
+  box.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
+    const id=ch.dataset.id;
+    state.nutrient=state.nutrient===id?null:id;
+    box.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.id===state.nutrient));
+    render();
+  }));
+}
+
+function buildCatFilter(){
+  const cats=[...new Set(DB.map(f=>f.cat))];
+  document.getElementById('catCount').textContent=cats.length;
+  const container=document.getElementById('catFilter');
+  container.innerHTML=cats.map(cat=>`<label class="check"><input type="checkbox" class="cat-filter" value="${cat}"> ${cat}</label>`).join('');
+  container.querySelectorAll('.cat-filter').forEach(el=>el.addEventListener('change',render));
+}
+
+function getFilters(){
+  return {
+    q:document.getElementById('searchInput').value.trim().toLowerCase(),
+    cats:[...document.querySelectorAll('.cat-filter:checked')].map(c=>c.value),
+    carbs:[...document.querySelectorAll('.carb-filter:checked')].map(c=>c.value),
+    kcals:[...document.querySelectorAll('.kcal-filter:checked')].map(c=>c.value),
+    nutrient:state.nutrient,
+    sort:document.getElementById('sortBy').value,
+  }
+}
+
+function active(f){return f.q || f.cats.length || f.carbs.length || f.kcals.length || f.nutrient;}
+
+function render(){
+  const f=getFilters();
+  const grid=document.getElementById('foodGrid');
+  if(!active(f)){
+    grid.innerHTML='';
+    document.getElementById('resultCount').textContent='0';
+    document.getElementById('emptyState').style.display='block';
+    renderActiveFilters(f,0);
+    return;
+  }
+
+  let rows = DB.filter(food=>{
+    if(f.q && !(food.name.toLowerCase().includes(f.q)||food.cat.toLowerCase().includes(f.q))) return false;
+    if(f.cats.length && !f.cats.includes(food.cat)) return false;
+    const net = food.c-food.fi;
+    if(f.carbs.length){
+      const ok=f.carbs.some(r=>{const[a,b]=r.split('-').map(Number); return net>=a && net<b;});
+      if(!ok) return false;
+    }
+    if(f.kcals.length){
+      const ok=f.kcals.some(r=>r==='low'?food.kcal<50:r==='mid'?(food.kcal>=50&&food.kcal<=200):food.kcal>200);
+      if(!ok) return false;
+    }
+    if(f.nutrient){
+      const q=QUICK.find(x=>x.id===f.nutrient);
+      if(q && !q.fn(food)) return false;
+    }
+    return true;
+  });
+
+  rows=rows.sort((a,b)=>{
+    const na=(a.c-a.fi), nb=(b.c-b.fi);
+    switch(f.sort){
+      case 'kcal_asc': return a.kcal-b.kcal;
+      case 'kcal_desc': return b.kcal-a.kcal;
+      case 'net_asc': return na-nb;
+      case 'net_desc': return nb-na;
+      default: return a.name.localeCompare(b.name);
+    }
+  });
+
+  document.getElementById('resultCount').textContent=String(rows.length);
+  document.getElementById('emptyState').style.display=rows.length?'none':'block';
+  renderActiveFilters(f,rows.length);
+
+  grid.innerHTML = rows.map(food=>{
+    const net=(food.c-food.fi).toFixed(1);
+    return `<article class="card">
+      <span class="cat">${food.cat}</span>
+      <div class="name">${food.name}</div>
+      <div class="kcal">${food.kcal} <small style="font-size:.55em;color:#93a9bb">kcal</small></div>
+      <div class="macro">
+        <div>P <b>${food.p.toFixed(1)}g</b></div>
+        <div>F <b>${food.f.toFixed(1)}g</b></div>
+        <div>C <b>${food.c.toFixed(1)}g</b></div>
+      </div>
+      <div class="net">Net carbs: <b>${net}g</b> /100g</div>
+    </article>`;
+  }).join('');
+}
+
+function renderActiveFilters(f){
+  const tags=[];
+  if(f.q) tags.push(`Ricerca: "${f.q}"`);
+  if(f.cats.length) tags.push(`Categorie: ${f.cats.length}`);
+  if(f.carbs.length) tags.push(`Range net carbs: ${f.carbs.length}`);
+  if(f.kcals.length) tags.push(`Range kcal: ${f.kcals.length}`);
+  if(f.nutrient){
+    const q=QUICK.find(x=>x.id===f.nutrient);
+    if(q) tags.push(q.label);
+  }
+  document.getElementById('activeFilters').innerHTML = tags.map(t=>`<span class="pill">${t}</span>`).join('');
+}
+
+function applySmart(){
+  reset(false);
+  document.querySelector('.carb-filter[value="0-2"]').checked=true;
+  document.querySelector('.carb-filter[value="2-5"]').checked=true;
+  state.nutrient='pro';
+  document.querySelectorAll('#quickNutrients .chip').forEach(c=>c.classList.toggle('active',c.dataset.id==='pro'));
+  render();
+}
+
+function reset(doRender=true){
+  document.getElementById('searchInput').value='';
+  document.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.checked=false);
+  document.getElementById('sortBy').value='name';
+  state.nutrient=null;
+  document.querySelectorAll('#quickNutrients .chip').forEach(c=>c.classList.remove('active'));
+  if(doRender) render();
+}
+
+window.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
